@@ -1,0 +1,5 @@
+import {
+  "Frank6068/moonrego" @lib,
+}
+
+pkgtype(kind: "executable")

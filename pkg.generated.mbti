@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Diagnostic {
+  phase : String
+  message : String
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  start_line : Int32
+  start_col : Int32
+  end_line : Int32
+  end_col : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Value {
+  Undefined
+  Null
+  Bool(Bool)
+  Number(Double)
+  Str(String)
+  Array(Array[Value])
+  Set(Array[Value])
+  Object(Array[(String, Value)])
+}
+pub fn Value::is_truthy(Self) -> Bool
+pub fn Value::to_repr(Self) -> String
+
+// Type aliases
+
+// Traits
