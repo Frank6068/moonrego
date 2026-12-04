@@ -1,0 +1,181 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego/ast"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BinOp {
+  Assign
+  Unify
+  Eq
+  Neq
+  Lt
+  Lte
+  Gt
+  Gte
+  In
+  Add
+  Sub
+  Mul
+  Div
+  Mod
+  BitAnd
+  BitOr
+}
+pub fn BinOp::to_rego(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Body {
+  stmts : Array[Stmt]
+  span : Span
+}
+pub fn Body::to_rego_inline(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Diagnostic {
+  phase : String
+  message : String
+  span : Span
+}
+pub fn Diagnostic::format(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ElseBranch {
+  value : Expr?
+  body : Body?
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  Null(Span)
+  Bool(Bool, Span)
+  Number(Double, String, Span)
+  Str(String, Span)
+  Wildcard(Span)
+  Var(String, Span)
+  Ref(Ref)
+  Array(Array[Expr], Span)
+  Set(Array[Expr], Span)
+  Object(Array[ObjectEntry], Span)
+  ArrayComp(Expr, Body, Span)
+  SetComp(Expr, Body, Span)
+  ObjectComp(Expr, Expr, Body, Span)
+  Call(Ref, Array[Expr], Span)
+  Index(Expr, Expr, Span)
+  Unary(UnaryOp, Expr, Span)
+  Binary(BinOp, Expr, Expr, Span)
+  InKeyVal(Expr, Expr, Expr, Span)
+}
+pub fn Expr::span(Self) -> Span
+pub fn Expr::to_rego(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ImportDecl {
+  path : Ref
+  alias_name : String?
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Module {
+  package_decl : PackageDecl
+  imports : Array[ImportDecl]
+  rules : Array[Rule]
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ObjectEntry {
+  key : Expr
+  value : Expr
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PackageDecl {
+  path : Ref
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ref {
+  head : String
+  head_span : Span
+  parts : Array[RefPart]
+  span : Span
+}
+pub fn Ref::to_rego(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RefPart {
+  Dot(String, Span)
+  Bracket(Expr, Span)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rule {
+  head : Ref
+  kind : RuleKind
+  body : Body?
+  else_branches : Array[ElseBranch]
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RuleKind {
+  Default(Expr)
+  Complete(Expr?)
+  PartialSet(Expr)
+  PartialObject(Expr, Expr)
+  Function(Array[Expr], Expr?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Span {
+  start_line : Int32
+  start_col : Int32
+  end_line : Int32
+  end_col : Int32
+}
+pub fn Span::merge(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Stmt {
+  kind : StmtKind
+  with_mods : Array[WithModifier]
+  span : Span
+}
+pub fn Stmt::to_rego(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StmtKind {
+  ExprStmt(Expr)
+  NotStmt(Expr)
+  SomeDecl(Array[String])
+  SomeIn(Expr?, Expr, Expr)
+  Every(Expr?, Expr, Expr, Body)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnaryOp {
+  Neg
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WithModifier {
+  target : Ref
+  value : Expr
+  span : Span
+}
+
+// Type aliases
+
+// Traits
