@@ -1,4 +1,8 @@
 ///|
+/// Re-export shared source span and diagnostic types from `@ast`.
+pub using @ast {type Span, type Diagnostic}
+
+///|
 /// Core runtime value representation for Rego evaluation.
 /// Follows the JSON-superset data model of OPA Rego (including `Undefined` and `Set`).
 #derive(Eq, Debug)
@@ -14,28 +18,27 @@ pub(all) enum Value {
 }
 
 ///|
-/// Source span (1-based line and column) used across lexer, parser, and static checker diagnostics.
-#derive(Eq, Debug)
-pub(all) struct Span {
-  start_line : Int32
-  start_col : Int32
-  end_line : Int32
-  end_col : Int32
-}
-
-///|
-/// Structured diagnostic error with phase tag and source span.
-#derive(Eq, Debug)
-pub(all) struct Diagnostic {
-  phase : String
-  message : String
-  span : Span
-}
-
-///|
 /// Return the semantic version of `moonrego`.
 pub fn version() -> String {
   "0.1.0-dev"
+}
+
+///|
+/// Tokenize a Rego v1 source string.
+pub fn lex(source : String) -> @lexer.LexResult {
+  @lexer.tokenize(source)
+}
+
+///|
+/// Parse a complete Rego v1 module (`.rego` file) into an AST `Module`.
+pub fn parse_module(source : String) -> @parser.ParseResult[@ast.Module] {
+  @parser.parse_module(source)
+}
+
+///|
+/// Parse a standalone Rego query expression/body.
+pub fn parse_query(source : String) -> @parser.ParseResult[@ast.Body] {
+  @parser.parse_query(source)
 }
 
 ///|
