@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego/parser"
+
+import {
+  "Frank6068/moonrego/ast",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse_module(String) -> ParseResult[@ast.Module]
+
+pub fn parse_query(String) -> ParseResult[@ast.Body]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ParseResult[T] {
+  value : T?
+  diagnostics : Array[@ast.Diagnostic]
+}
+pub fn[T] ParseResult::is_ok(Self[T]) -> Bool
+
+// Type aliases
+
+// Traits

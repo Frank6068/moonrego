@@ -1,0 +1,81 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego/lexer"
+
+import {
+  "Frank6068/moonrego/ast",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn keyword_or_ident(String) -> TokenKind
+
+pub fn tokenize(String) -> LexResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct LexResult {
+  tokens : Array[Token]
+  diagnostics : Array[@ast.Diagnostic]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Token {
+  kind : TokenKind
+  span : @ast.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokenKind {
+  Ident(String)
+  Number(Double, String)
+  Str(String)
+  RawStr(String)
+  KwPackage
+  KwImport
+  KwAs
+  KwDefault
+  KwIf
+  KwElse
+  KwContains
+  KwSome
+  KwIn
+  KwEvery
+  KwNot
+  KwWith
+  KwTrue
+  KwFalse
+  KwNull
+  Assign
+  Unify
+  Eq
+  Neq
+  Lt
+  Lte
+  Gt
+  Gte
+  Plus
+  Minus
+  Star
+  Slash
+  Percent
+  Amp
+  Pipe
+  LParen
+  RParen
+  LBracket
+  RBracket
+  LBrace
+  RBrace
+  Comma
+  Semicolon
+  Colon
+  Dot
+  Eof
+}
+pub fn TokenKind::describe(Self) -> String
+
+// Type aliases
+
+// Traits

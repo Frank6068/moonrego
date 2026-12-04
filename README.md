@@ -40,7 +40,7 @@ Rego v1 Source (.rego) + Input/Data JSON
 ## Roadmap / 开发里程碑
 
 - [x] **M0 — Project Skeleton & Core Value Model**: Module configuration (`moon.mod`), Rego runtime `Value` / `Span` / `Diagnostic` types, CI check, and baseline tests.
-- [ ] **M1 — Lexer & Rego v1 Parser**: Full Rego v1 grammar (`package`, `import`, `default`, complete/partial rules, `if`/`else`, `some ... in`, `every`, comprehensions, `with`) + 60+ parser & diagnostic tests.
+- [x] **M1 — Lexer & Rego v1 Parser**: Full Rego v1 grammar (`package`, `import`, `default`, complete/partial rules, `if`/`else`, `some ... in`, `every`, comprehensions, `with`), precise line/col diagnostics, and **70 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
 - [ ] **M2 — Static Safety Checker & Declarative Evaluator**: Dependency graph, cycle detection, unsafe variable check, unification, backtracking, and decision tracing + 80+ evaluator tests.
 - [ ] **M3 — Standard Built-ins & OPA Conformance Suite**: 50+ built-in functions, OPA Rego spec conformance test suite (200+ total tests), coverage report, and benchmarks.
 - [ ] **M4 — CLI & Browser Wasm Playground**: Interactive Wasm policy debugger (RBAC / API Gateway / K8s Compliance presets), bilingual documentation, and `v0.1.0` release.
@@ -56,8 +56,25 @@ moon check
 # Run unit and blackbox tests
 moon test
 
-# Run the CLI demo
+# Run the CLI demo (parses an embedded RBAC Rego v1 policy)
 moon run cmd/main
+
+# Run tests across all targets (wasm, wasm-gc, js, native)
+moon test --target all
+```
+
+### Library Usage (M1) / 库调用示例
+
+```moonbit
+let res = @moonrego.parse_module(
+  #|package authz
+  #|default allow := false
+  #|allow if {
+  #|  some role in input.roles
+  #|  role == "admin"
+  #|}
+)
+// `res.is_ok() == true`, `res.value` holds the typed `@ast.Module`
 ```
 
 ---
