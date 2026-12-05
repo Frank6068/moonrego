@@ -1,21 +1,15 @@
 ///|
-/// Re-export shared source span and diagnostic types from `@ast`.
+/// Re-export shared AST, Value, Check, and Eval types from subpackages.
 pub using @ast {type Span, type Diagnostic}
 
 ///|
-/// Core runtime value representation for Rego evaluation.
-/// Follows the JSON-superset data model of OPA Rego (including `Undefined` and `Set`).
-#derive(Eq, Debug)
-pub(all) enum Value {
-  Undefined
-  Null
-  Bool(Bool)
-  Number(Double)
-  Str(String)
-  Array(Array[Value])
-  Set(Array[Value])
-  Object(Array[(String, Value)])
-}
+pub using @value {type Value}
+
+///|
+pub using @check {type CheckResult, type DepGraph}
+
+///|
+pub using @eval {type Engine, type EvalResult, type TraceEvent, type TraceKind}
 
 ///|
 /// Return the semantic version of `moonrego`.
@@ -42,63 +36,19 @@ pub fn parse_query(source : String) -> @parser.ParseResult[@ast.Body] {
 }
 
 ///|
-/// Check whether a Rego runtime value is considered truthy under Rego semantics.
-/// In Rego, `Undefined` and `Bool(false)` fail a condition; all other defined values succeed.
-pub fn Value::is_truthy(self : Value) -> Bool {
-  match self {
-    Undefined => false
-    Bool(false) => false
-    _ => true
-  }
+/// Run static dependency graph and unsafe-variable safety analysis on a parsed module.
+pub fn check_module(m : @ast.Module) -> @check.CheckResult {
+  @check.check_module(m)
 }
 
 ///|
-/// Render a `Value` into a compact, deterministic human-readable representation.
-pub fn Value::to_repr(self : Value) -> String {
-  match self {
-    Undefined => "undefined"
-    Null => "null"
-    Bool(true) => "true"
-    Bool(false) => "false"
-    Number(n) => n.to_string()
-    Str(s) => "\"\{s}\""
-    Array(items) => {
-      let buf = StringBuilder()
-      buf.write_char('[')
-      for i = 0; i < items.length(); i = i + 1 {
-        if i > 0 {
-          buf.write_string(", ")
-        }
-        buf.write_string(items[i].to_repr())
-      }
-      buf.write_char(']')
-      buf.to_string()
-    }
-    Set(items) => {
-      let buf = StringBuilder()
-      buf.write_char('{')
-      for i = 0; i < items.length(); i = i + 1 {
-        if i > 0 {
-          buf.write_string(", ")
-        }
-        buf.write_string(items[i].to_repr())
-      }
-      buf.write_char('}')
-      buf.to_string()
-    }
-    Object(entries) => {
-      let buf = StringBuilder()
-      buf.write_char('{')
-      for i = 0; i < entries.length(); i = i + 1 {
-        if i > 0 {
-          buf.write_string(", ")
-        }
-        let (k, v) = entries[i]
-        buf.write_string("\"\{k}\": ")
-        buf.write_string(v.to_repr())
-      }
-      buf.write_char('}')
-      buf.to_string()
-    }
-  }
+/// Create a new Rego v1 policy evaluation engine.
+pub fn new_engine() -> @eval.Engine {
+  @eval.Engine::new()
+}
+
+///|
+/// Format trace events into an indented decision explanation string.
+pub fn format_trace(events : Array[@eval.TraceEvent]) -> String {
+  @eval.format_trace(events)
 }

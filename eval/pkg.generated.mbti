@@ -1,0 +1,71 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego/eval"
+
+import {
+  "Frank6068/moonrego/ast",
+  "Frank6068/moonrego/value",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn format_trace(Array[TraceEvent]) -> String
+
+pub fn unify_pattern(@ast.Expr, @value.Value, Env) -> Env?
+
+// Errors
+
+// Types and methods
+pub struct Engine {
+  modules : Array[@ast.Module]
+  builtins : Array[(String, (Array[@value.Value]) -> @value.Value)]
+  diagnostics : Array[@ast.Diagnostic]
+}
+pub fn Engine::add_module(Self, String) -> Self
+pub fn Engine::add_parsed_module(Self, @ast.Module) -> Self
+pub fn Engine::eval(Self, String, @value.Value, @value.Value) -> EvalResult
+pub fn Engine::eval_json(Self, String, String, String, trace? : Bool) -> EvalResult
+pub fn Engine::eval_with_trace(Self, String, @value.Value, @value.Value) -> EvalResult
+pub fn Engine::is_valid(Self) -> Bool
+pub fn Engine::new() -> Self
+pub fn Engine::register_builtin(Self, String, (Array[@value.Value]) -> @value.Value) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Env {
+  bindings : Array[(String, @value.Value)]
+}
+pub fn Env::bind(Self, String, @value.Value) -> Self
+pub fn Env::empty() -> Self
+pub fn Env::get(Self, String) -> @value.Value?
+pub fn Env::names(Self) -> Array[String]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvalResult {
+  value : @value.Value
+  bindings : Array[(String, @value.Value)]
+  trace : Array[TraceEvent]
+  diagnostics : Array[@ast.Diagnostic]
+}
+pub fn EvalResult::is_ok(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TraceEvent {
+  depth : Int32
+  kind : TraceKind
+  target : String
+  detail : String
+}
+pub fn TraceEvent::format(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TraceKind {
+  EnterRule
+  EvalStmt
+  RuleResult
+  DefaultFallback
+  WithOverride
+  Fail
+}
+
+// Type aliases
+
+// Traits

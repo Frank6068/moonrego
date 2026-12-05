@@ -41,7 +41,7 @@ Rego v1 Source (.rego) + Input/Data JSON
 
 - [x] **M0 — Project Skeleton & Core Value Model**: Module configuration (`moon.mod`), Rego runtime `Value` / `Span` / `Diagnostic` types, CI check, and baseline tests.
 - [x] **M1 — Lexer & Rego v1 Parser**: Full Rego v1 grammar (`package`, `import`, `default`, complete/partial rules, `if`/`else`, `some ... in`, `every`, comprehensions, `with`), precise line/col diagnostics, and **70 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
-- [ ] **M2 — Static Safety Checker & Declarative Evaluator**: Dependency graph, cycle detection, unsafe variable check, unification, backtracking, and decision tracing + 80+ evaluator tests.
+- [x] **M2 — Static Safety Checker & Declarative Evaluator**: Dependency graph, cycle detection, fixed-point unsafe variable check, simultaneous unification, backtracking, query reordering, `with` mocking, memoization, structured `Explain/Trace`, and **150 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
 - [ ] **M3 — Standard Built-ins & OPA Conformance Suite**: 50+ built-in functions, OPA Rego spec conformance test suite (200+ total tests), coverage report, and benchmarks.
 - [ ] **M4 — CLI & Browser Wasm Playground**: Interactive Wasm policy debugger (RBAC / API Gateway / K8s Compliance presets), bilingual documentation, and `v0.1.0` release.
 
@@ -63,18 +63,24 @@ moon run cmd/main
 moon test --target all
 ```
 
-### Library Usage (M1) / 库调用示例
+### Library Usage (M2) / 库调用示例
 
 ```moonbit
-let res = @moonrego.parse_module(
+let policy =
   #|package authz
   #|default allow := false
   #|allow if {
   #|  some role in input.roles
   #|  role == "admin"
   #|}
+let engine = @moonrego.new_engine().add_module(policy)
+let res = engine.eval_json(
+  "data.authz.allow",
+  "{\"roles\": [\"viewer\", \"admin\"]}",
+  "{}",
+  trace=true,
 )
-// `res.is_ok() == true`, `res.value` holds the typed `@ast.Module`
+// `res.value == Bool(true)` and `@moonrego.format_trace(res.trace)` prints the decision trace
 ```
 
 ---
