@@ -1,8 +1,76 @@
 # Frank6068/moonrego
 
-Pure MoonBit **OPA Rego v1** policy engine — zero C FFI, multi-target (`wasm`, `js`, `native`), built for cloud-native authorization, edge gateways, and browser-side policy debugging.
+Pure MoonBit **OPA Rego v1** policy engine — zero C FFI, multi-target (`wasm`, `wasm-gc`, `js`, `native`), built for cloud-native request authorization, edge gateways, and browser-side policy debugging.
 
-纯 MoonBit 实现的 **OPA (Open Policy Agent) Rego v1 策略引擎**：零外部 C FFI 依赖，支持 Wasm / JS / Native 多端编译，面向云原生安全鉴权、边缘网关策略决策与浏览器端实时策略调试。
+纯 MoonBit 实现的 **OPA (Open Policy Agent) Rego v1 策略引擎**：零外部 C FFI 依赖，支持 Wasm / JS / Native 多端编译。现已跑通**策略解析 → 静态安全校验 → 结合 JSON 请求数据求值并返回 `allow`/`deny` 决策与 Trace 追踪**的完整鉴权 MVP 闭环（150 项测试四端全绿）。
+
+---
+
+## Runnable Authorization MVP / 最小鉴权场景快速运行
+
+```bash
+# Run the end-to-end RBAC/ABAC authorization CLI demo (allow / deny + Trace)
+moon run cmd/main
+
+# Verify type-checking & all 150 tests across wasm, wasm-gc, js, native
+moon check --deny-warn
+moon test --target all
+```
+
+Running `moon run cmd/main` evaluates a Rego v1 RBAC/ABAC policy against 3 JSON requests and outputs:
+
+```text
+=== moonrego 0.1.0-dev Authorization MVP Demo ===
+
+[Case 1] Alice (admin) delete -> allow = true
+[ENTER] authz.rbac::allow: evaluating rule
+  [EVAL] some role in input.user.roles: evaluating statement
+  [EVAL] (role == "admin"): evaluating statement
+  [EVAL] (role == "admin"): evaluating statement
+  [EVAL] (input.user.department == "finance"): evaluating statement
+  [FAIL] (input.user.department == "finance"): body branch failed
+[RESULT] authz.rbac::allow: true
+
+[Case 2] XiaoWang (finance, 3y) read -> allow = true
+
+[Case 3] XiaoWang (finance, 3y) delete -> allow = false, deny = {"user XiaoWang cannot perform delete without admin role"}
+```
+
+### Library Usage Example / 鉴权库调用示例
+
+```moonbit
+let policy =
+  #|package authz
+  #|default allow := false
+  #|allow if {
+  #|  some role in input.roles
+  #|  role == "admin"
+  #|}
+  #|allow if {
+  #|  input.dept == "finance"
+  #|  input.years >= 2
+  #|  input.action != "delete"
+  #|}
+
+let engine = @moonrego.new_engine().add_module(policy)
+
+// Request 1: finance staff reading -> allowed (`Bool(true)`)
+let res_allow = engine.eval_json(
+  "data.authz.allow",
+  "{\"roles\": [\"staff\"], \"dept\": \"finance\", \"years\": 3, \"action\": \"read\"}",
+  "{}",
+  trace=true,
+)
+
+// Request 2: finance staff deleting -> denied (`Bool(false)`)
+let res_deny = engine.eval_json(
+  "data.authz.allow",
+  "{\"roles\": [\"staff\"], \"dept\": \"finance\", \"years\": 3, \"action\": \"delete\"}",
+  "{}",
+)
+```
+
+More end-to-end authorization & compliance cases (RBAC, API Gateway ABAC with `else` chains, Kubernetes Deployment admission `deny` rules, multi-module `import as`, `with` mocking) are covered in [`eval/eval_test.mbt`](eval/eval_test.mbt) and [`moonrego_test.mbt`](moonrego_test.mbt).
 
 ---
 
@@ -14,7 +82,7 @@ While `mooncakes.io` already offers relationship-based authorization (`moonfga`)
 
 ---
 
-## Architecture / 核心架构规划
+## Architecture / 核心架构
 
 ```text
 Rego v1 Source (.rego) + Input/Data JSON
@@ -23,16 +91,16 @@ Rego v1 Source (.rego) + Input/Data JSON
   [1] lexer & parser      ── Tokenization, Rego v1 AST, precise line/col diagnostics
         │
         ▼
-  [2] check               ── Rule dependency graph, cycle check, unsafe variable analysis
+  [2] check               ── Rule dependency graph, cycle check, fixed-point unsafe variable analysis
         │
         ▼
-  [3] eval                ── Unification, backtracking search, rule memoization, Explain/Trace
+  [3] eval & value        ── Simultaneous unification, backtracking, query reordering, memoization, Trace
         │
         ▼
-  [4] builtins            ── 50+ standard Rego built-in functions (sets, strings, regex, json, base64, ...)
+  [4] builtins            ── Extensible registry (20+ core built-ins in M2; expanding to 50+ in M3)
         │
         ▼
-  [5] cli & wasm demo     ── CLI evaluator + zero-backend interactive browser Wasm Playground
+  [5] cli & wasm demo     ── CLI authorization demo + upcoming browser Wasm Playground (M4)
 ```
 
 ---
@@ -40,48 +108,10 @@ Rego v1 Source (.rego) + Input/Data JSON
 ## Roadmap / 开发里程碑
 
 - [x] **M0 — Project Skeleton & Core Value Model**: Module configuration (`moon.mod`), Rego runtime `Value` / `Span` / `Diagnostic` types, CI check, and baseline tests.
-- [x] **M1 — Lexer & Rego v1 Parser**: Full Rego v1 grammar (`package`, `import`, `default`, complete/partial rules, `if`/`else`, `some ... in`, `every`, comprehensions, `with`), precise line/col diagnostics, and **70 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
-- [x] **M2 — Static Safety Checker & Declarative Evaluator**: Dependency graph, cycle detection, fixed-point unsafe variable check, simultaneous unification, backtracking, query reordering, `with` mocking, memoization, structured `Explain/Trace`, and **150 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
-- [ ] **M3 — Standard Built-ins & OPA Conformance Suite**: 50+ built-in functions, OPA Rego spec conformance test suite (200+ total tests), coverage report, and benchmarks.
-- [ ] **M4 — CLI & Browser Wasm Playground**: Interactive Wasm policy debugger (RBAC / API Gateway / K8s Compliance presets), bilingual documentation, and `v0.1.0` release.
-
----
-
-## Quick Start / 快速运行
-
-```bash
-# Type-check all packages
-moon check
-
-# Run unit and blackbox tests
-moon test
-
-# Run the CLI demo (parses an embedded RBAC Rego v1 policy)
-moon run cmd/main
-
-# Run tests across all targets (wasm, wasm-gc, js, native)
-moon test --target all
-```
-
-### Library Usage (M2) / 库调用示例
-
-```moonbit
-let policy =
-  #|package authz
-  #|default allow := false
-  #|allow if {
-  #|  some role in input.roles
-  #|  role == "admin"
-  #|}
-let engine = @moonrego.new_engine().add_module(policy)
-let res = engine.eval_json(
-  "data.authz.allow",
-  "{\"roles\": [\"viewer\", \"admin\"]}",
-  "{}",
-  trace=true,
-)
-// `res.value == Bool(true)` and `@moonrego.format_trace(res.trace)` prints the decision trace
-```
+- [x] **M1 — Lexer & Rego v1 Parser**: Full Rego v1 grammar (`package`, `import`, `default`, complete/partial rules, `if`/`else`, `some ... in`, `every`, comprehensions, `with`), precise line/col diagnostics, and **70 passing tests**.
+- [x] **M2 — Static Safety Checker & Declarative Evaluator (End-to-End Authorization MVP)**: Dependency graph, cycle detection, fixed-point unsafe variable check, simultaneous unification, backtracking, query reordering, `with` mocking, memoization, structured `Explain/Trace`, CLI authorization demo, and **150 passing tests** across `wasm`, `wasm-gc`, `js`, and `native`.
+- [ ] **M3 — Standard Built-ins & OPA Conformance Suite**: Dedicated `builtins/` package with 50+ built-in functions (regex, JSON/Base64/URL codecs, set/array/object helpers), OPA Rego spec conformance suite (200+ total tests), coverage report, and benchmarks.
+- [ ] **M4 — Browser Wasm Playground & Release**: Zero-backend interactive browser Wasm policy debugger (RBAC / API Gateway / K8s Compliance presets), bilingual docs, `v0.1.0` release, and publishing to `mooncakes.io`.
 
 ---
 
