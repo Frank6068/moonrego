@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Frank6068/moonrego/check"
+
+import {
+  "Frank6068/moonrego/ast",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build_dep_graph(@ast.Module) -> DepGraph
+
+pub fn check_module(@ast.Module) -> CheckResult
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CheckResult {
+  dep_graph : DepGraph
+  diagnostics : Array[@ast.Diagnostic]
+}
+pub fn CheckResult::is_ok(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DepGraph {
+  edges : Array[(String, Array[String])]
+}
+
+// Type aliases
+
+// Traits

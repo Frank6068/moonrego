@@ -1,0 +1,7 @@
+import {
+  "Frank6068/moonrego/ast",
+}
+
+import {
+  "Frank6068/moonrego/parser",
+} for "test"

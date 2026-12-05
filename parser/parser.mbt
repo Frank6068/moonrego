@@ -1294,6 +1294,11 @@ fn Parser::parse_primary(self : Parser) -> @ast.Expr? {
       let _ = self.advance()
       Some(Wildcard(tok.span))
     }
+    KwContains if self.peek_at(1).kind is LParen &&
+      tok.span.end_line == self.peek_at(1).span.start_line => {
+      let _ = self.advance()
+      Some(Var("contains", tok.span))
+    }
     Ident("set") if self.peek_at(1).kind is LParen &&
       self.peek_at(2).kind is RParen &&
       tok.span.end_line == self.peek_at(1).span.start_line => {
