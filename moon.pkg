@@ -2,4 +2,7 @@ import {
   "Frank6068/moonrego/ast",
   "Frank6068/moonrego/lexer",
   "Frank6068/moonrego/parser",
+  "Frank6068/moonrego/value",
+  "Frank6068/moonrego/check",
+  "Frank6068/moonrego/eval",
 }

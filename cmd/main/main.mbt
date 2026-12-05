@@ -1,11 +1,9 @@
 ///|
 /// Entry point for the `moonrego` CLI demo runner.
-/// Parses an embedded RBAC Rego v1 policy and prints a structured AST summary.
+/// Loads a real Rego v1 RBAC policy, evaluates two JSON requests, and prints decisions + Explain/Trace!
 fn main {
   let policy =
     #|package authz.rbac
-    #|
-    #|import data.roles as role_db
     #|
     #|default allow := false
     #|
@@ -23,24 +21,46 @@ fn main {
     #|deny contains msg if {
     #|  input.action == "delete"
     #|  not allow
-    #|  msg := "delete operation requires admin role"
+    #|  msg := sprintf("user %s cannot perform delete without admin role", [input.user.name])
     #|}
-  let res = @lib.parse_module(policy)
-  match res.value {
-    Some(m) => {
-      println("moonrego \{@lib.version()} parsed module successfully!")
-      println("  package : \{m.package_decl.path.to_rego()}")
-      println("  imports : \{m.imports.length()}")
-      println("  rules   : \{m.rules.length()}")
-      for rule in m.rules {
-        println("    - rule `\{rule.head.to_rego()}`")
-      }
+
+  let engine = @lib.new_engine().add_module(policy)
+  if !engine.is_valid() {
+    println("Policy check failed:")
+    for d in engine.diagnostics {
+      println("  \{d.format()}")
     }
-    None => {
-      println("Parse failed with \{res.diagnostics.length()} error(s):")
-      for d in res.diagnostics {
-        println("  \{d.format()}")
-      }
-    }
+    return
   }
+
+  let req_admin =
+    #|{"user": {"name": "Alice", "roles": ["viewer", "admin"], "department": "eng", "years": 1}, "action": "delete"}
+  let req_staff =
+    #|{"user": {"name": "XiaoWang", "roles": ["staff"], "department": "finance", "years": 3}, "action": "delete"}
+
+  println("=== moonrego \{@lib.version()} RBAC Evaluation Demo ===")
+  let res1 = engine.eval_json(
+    "data.authz.rbac.allow",
+    req_admin,
+    "{}",
+    trace=true,
+  )
+  println("\n[Case 1] Alice (admin) delete -> allow = \{res1.value.to_repr()}")
+  println(@lib.format_trace(res1.trace))
+
+  let res2 = engine.eval_json(
+    "data.authz.rbac.allow",
+    req_staff,
+    "{}",
+    trace=false,
+  )
+  let deny2 = engine.eval_json(
+    "data.authz.rbac.deny",
+    req_staff,
+    "{}",
+    trace=false,
+  )
+  println(
+    "\n[Case 2] XiaoWang (finance staff) delete -> allow = \{res2.value.to_repr()}, deny = \{deny2.value.to_repr()}",
+  )
 }

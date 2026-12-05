@@ -72,3 +72,47 @@ test "facade parse_module reports accurate error span" {
   assert_eq(res.is_ok(), false)
   assert_eq(res.diagnostics[0].span.start_line, 2)
 }
+
+///|
+test "facade check_module catches unsafe variable and cycle" {
+  let m1 = @moonrego.parse_module("package p\nallow if { x != 1 }").value.unwrap()
+  let c1 = @moonrego.check_module(m1)
+  assert_eq(c1.is_ok(), false)
+
+  let m2 = @moonrego.parse_module("package p\na if { b }\nb if { a }").value.unwrap()
+  let c2 = @moonrego.check_module(m2)
+  assert_eq(c2.is_ok(), false)
+}
+
+///|
+test "facade Engine evaluates RBAC policy end-to-end with trace" {
+  let src =
+    #|package authz
+    #|default allow := false
+    #|allow if {
+    #|  some r in input.roles
+    #|  r == "admin"
+    #|}
+    #|allow if {
+    #|  input.dept == "finance"
+    #|  input.years >= 2
+    #|  input.action != "delete"
+    #|}
+  let eng = @moonrego.new_engine().add_module(src)
+  assert_true(eng.is_valid())
+  let r1 = eng.eval_json(
+    "data.authz.allow",
+    "{\"roles\": [\"staff\"], \"dept\": \"finance\", \"years\": 3, \"action\": \"read\"}",
+    "{}",
+    trace=true,
+  )
+  assert_true(r1.is_ok())
+  assert_eq(r1.value, Bool(true))
+  assert_true(@moonrego.format_trace(r1.trace).contains("authz::allow"))
+
+  let r2 = eng.eval_json(
+    "data.authz.allow", "{\"roles\": [\"staff\"], \"dept\": \"finance\", \"years\": 3, \"action\": \"delete\"}",
+    "{}",
+  )
+  assert_eq(r2.value, Bool(false))
+}

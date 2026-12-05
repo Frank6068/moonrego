@@ -3,13 +3,21 @@ package "Frank6068/moonrego"
 
 import {
   "Frank6068/moonrego/ast",
+  "Frank6068/moonrego/check",
+  "Frank6068/moonrego/eval",
   "Frank6068/moonrego/lexer",
   "Frank6068/moonrego/parser",
-  "moonbitlang/core/debug",
+  "Frank6068/moonrego/value",
 }
 
 // Values
+pub fn check_module(@ast.Module) -> @check.CheckResult
+
+pub fn format_trace(Array[@eval.TraceEvent]) -> String
+
 pub fn lex(String) -> @lexer.LexResult
+
+pub fn new_engine() -> @eval.Engine
 
 pub fn parse_module(String) -> @parser.ParseResult[@ast.Module]
 
@@ -20,23 +28,24 @@ pub fn version() -> String
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) enum Value {
-  Undefined
-  Null
-  Bool(Bool)
-  Number(Double)
-  Str(String)
-  Array(Array[Value])
-  Set(Array[Value])
-  Object(Array[(String, Value)])
-}
-pub fn Value::is_truthy(Self) -> Bool
-pub fn Value::to_repr(Self) -> String
 
 // Type aliases
+pub using @check {type CheckResult}
+
+pub using @check {type DepGraph}
+
 pub using @ast {type Diagnostic}
 
+pub using @eval {type Engine}
+
+pub using @eval {type EvalResult}
+
 pub using @ast {type Span}
+
+pub using @eval {type TraceEvent}
+
+pub using @eval {type TraceKind}
+
+pub using @value {type Value}
 
 // Traits
