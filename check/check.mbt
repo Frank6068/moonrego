@@ -745,6 +745,61 @@ fn check_body_safety(
 }
 
 ///|
+/// Return true if an expression references the `input` root (ignores string literals containing "input").
+fn expr_references_input(expr : @ast.Expr) -> Bool {
+  match expr {
+    Null(_) | Bool(_, _) | Number(_, _, _) | Str(_, _) | Wildcard(_) => false
+    Var(name, _) => name == "input"
+    Ref(r) => {
+      if r.head == "input" {
+        return true
+      }
+      for part in r.parts {
+        match part {
+          Dot(_, _) => ()
+          Bracket(idx, _) => if expr_references_input(idx) { return true }
+        }
+      }
+      false
+    }
+    Array(items, _) | Set(items, _) => {
+      for it in items {
+        if expr_references_input(it) {
+          return true
+        }
+      }
+      false
+    }
+    Object(entries, _) => {
+      for e in entries {
+        if expr_references_input(e.key) || expr_references_input(e.value) {
+          return true
+        }
+      }
+      false
+    }
+    Call(_, args, _) => {
+      for a in args {
+        if expr_references_input(a) {
+          return true
+        }
+      }
+      false
+    }
+    Index(t, idx, _) => expr_references_input(t) || expr_references_input(idx)
+    Unary(_, e, _) => expr_references_input(e)
+    Binary(_, l, r, _) => expr_references_input(l) || expr_references_input(r)
+    InKeyVal(k, v, c, _) =>
+      expr_references_input(k) ||
+      expr_references_input(v) ||
+      expr_references_input(c)
+    ArrayComp(t, _, _) | SetComp(t, _, _) => expr_references_input(t)
+    ObjectComp(k, v, _, _) =>
+      expr_references_input(k) || expr_references_input(v)
+  }
+}
+
+///|
 /// Perform full static analysis on a parsed Rego v1 module:
 /// 1. Rule kind conflict & duplicate `default` checks
 /// 2. Non-ground `default` value checks
@@ -802,7 +857,7 @@ pub fn check_module(m : @ast.Module) -> CheckResult {
               span: pair.1,
             })
           }
-          if val.to_rego().contains("input") {
+          if expr_references_input(val) {
             diagnostics.push({
               phase: "check",
               message: "default rule `\{key}` cannot reference `input`",

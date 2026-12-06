@@ -270,3 +270,12 @@ test "check accepts some x followed by x in collection" {
   let res = parse_and_check(src)
   assert_true(res.is_ok())
 }
+
+///|
+test "check allows constant default string containing word 'input'" {
+  let src =
+    #|package p
+    #|default reason := "invalid input payload"
+  let res = parse_and_check(src)
+  assert_true(res.is_ok())
+}

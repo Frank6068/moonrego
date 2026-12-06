@@ -1,10 +1,14 @@
 ///|
 /// Entry point for the `moonrego` CLI authorization MVP demo.
-/// Evaluates a Rego v1 RBAC/ABAC policy against 3 JSON requests and prints
-/// allow/deny decisions alongside structured Explain/Trace output.
+/// Demonstrates:
+///   1. RBAC/ABAC allow decision with backtracking Explain/Trace
+///   2. Department/seniority read allow decision
+///   3. Delete deny decision with structured deny reasons
+///   4. Static safety check rejecting an unsafe Rego policy before evaluation
 fn main {
   let policy =
     #|package authz.rbac
+    #|import rego.v1
     #|
     #|default allow := false
     #|
@@ -25,7 +29,7 @@ fn main {
     #|  msg := sprintf("user %s cannot perform delete without admin role", [input.user.name])
     #|}
 
-  let engine = @lib.new_engine().add_module(policy)
+  let engine = @lib.Engine::new().add_module(policy)
   if !engine.is_valid() {
     println("Policy check failed:")
     for d in engine.diagnostics {
@@ -62,4 +66,15 @@ fn main {
   println(
     "\n[Case 3] XiaoWang (finance, 3y) delete -> allow = \{r3.value.to_repr()}, deny = \{d3.value.to_repr()}",
   )
+
+  let bad_policy =
+    #|package unsafe_demo
+    #|allow if { unknown_var != "admin" }
+  let bad_engine = @lib.Engine::new().add_module(bad_policy)
+  println(
+    "\n[Case 4] Static safety check on invalid policy -> is_valid = \{bad_engine.is_valid()}",
+  )
+  for d in bad_engine.diagnostics {
+    println("  \{d.format()}")
+  }
 }

@@ -768,12 +768,30 @@ fn iter_collection_entries(
 }
 
 ///|
+fn format_env_snapshot(env : Env) -> String {
+  if env.bindings.is_empty() {
+    return "evaluating statement"
+  }
+  let buf = StringBuilder()
+  buf.write_string("env={")
+  for i = 0; i < env.bindings.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_string(", ")
+    }
+    let (k, v) = env.bindings[i]
+    buf.write_string("\{k}=\{v.to_repr()}")
+  }
+  buf.write_char('}')
+  buf.to_string()
+}
+
+///|
 fn EvalCtx::eval_stmt(
   self : EvalCtx,
   stmt : @ast.Stmt,
   env : Env,
 ) -> Array[Env] {
-  self.emit(EvalStmt, stmt.to_rego(), "evaluating statement")
+  self.emit(EvalStmt, stmt.to_rego(), format_env_snapshot(env))
   let has_with = !stmt.with_mods.is_empty()
   if has_with && !self.push_with_modifiers(stmt.with_mods, env) {
     return []

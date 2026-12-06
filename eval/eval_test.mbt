@@ -899,3 +899,49 @@ test "eval standalone query handles bare rule name in single-module engine" {
   assert_eq(eval_ok(eng, "ok", "{\"pass\": true}"), Bool(true))
   assert_eq(eval_ok(eng, "ok", "{\"pass\": false}"), Bool(false))
 }
+
+///|
+test "eval supports import rego.v1 and unaliased module import data.roles" {
+  let mod_roles =
+    #|package roles
+    #|import rego.v1
+    #|is_admin(role) if { role == "admin" }
+  let mod_authz =
+    #|package authz
+    #|import rego.v1
+    #|import data.roles
+    #|default allow := false
+    #|allow if { roles.is_admin(input.role) }
+  let eng = @eval.Engine::new().add_module(mod_roles).add_module(mod_authz)
+  assert_true(eng.is_valid())
+  assert_eq(
+    eval_ok(eng, "data.authz.allow", "{\"role\": \"admin\"}"),
+    Bool(true),
+  )
+  assert_eq(
+    eval_ok(eng, "data.authz.allow", "{\"role\": \"guest\"}"),
+    Bool(false),
+  )
+}
+
+///|
+test "eval_with_trace includes bound variable snapshots during backtracking" {
+  let src =
+    #|package authz
+    #|default allow := false
+    #|allow if {
+    #|  some role in input.roles
+    #|  role == "admin"
+    #|}
+  let eng = @eval.Engine::new().add_module(src)
+  let res = eng.eval_json(
+    "data.authz.allow",
+    "{\"roles\": [\"viewer\", \"admin\"]}",
+    "{}",
+    trace=true,
+  )
+  assert_true(res.is_ok())
+  let trace_txt = @eval.format_trace(res.trace)
+  assert_true(trace_txt.contains("role=\"viewer\""))
+  assert_true(trace_txt.contains("role=\"admin\""))
+}

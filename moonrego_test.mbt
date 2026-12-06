@@ -116,3 +116,21 @@ test "facade Engine evaluates RBAC policy end-to-end with trace" {
   )
   assert_eq(r2.value, Bool(false))
 }
+
+///|
+test "facade Engine::new().add_module().eval() works directly with Value API" {
+  let src =
+    #|package authz
+    #|import rego.v1
+    #|default allow := false
+    #|allow if {
+    #|  input.role == "admin"
+    #|}
+  let input = @moonrego.Value::Object([("role", @moonrego.Value::Str("admin"))])
+  let data = @moonrego.Value::Object([])
+  let res = @moonrego.Engine::new()
+    .add_module(src)
+    .eval("data.authz.allow", input, data)
+  assert_true(res.is_ok())
+  assert_eq(res.value, Bool(true))
+}
